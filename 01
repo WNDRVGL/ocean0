@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MELTING BLUE</title>
+  <style>
+    :root {
+      --abyssal-title: #111827;
+      --text-white: rgba(255,255,255,0.94);
+      --panel-bg: rgba(8, 12, 18, 0.68);
+      --panel-stroke: rgba(255,255,255,0.16);
+      --shadow: 0 14px 40px rgba(0,0,0,0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: white;
+    }
+
+    body {
+      transition: background 300ms ease;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #scroll {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      background: #000;
+    }
+
+    #scroll::-webkit-scrollbar { display: none; }
+
+    .stack {
+      position: relative;
+      padding-bottom: 8rem;
+    }
+
+    .layer-wrap {
+      position: relative;
+      height: 165svh;
+      min-height: 980px;
+      margin-top: -24svh;
+      padding: 0 0.75rem;
+    }
+
+    .layer-wrap:first-child {
+      margin-top: 0;
+    }
+
+    .layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 46% 54% 0 0 / 4.6% 4.2% 0 0,
+                     0 0 50% 50% / 0 0 5.5% 6.2%;
+      border-top-left-radius: 48% 4.8%;
+      border-top-right-radius: 52% 4.1%;
+      border-bottom-left-radius: 50% 6.2%;
+      border-bottom-right-radius: 50% 5.6%;
+      box-shadow: inset 0 0 0 0 rgba(255,255,255,0);
+      isolation: isolate;
+    }
+
+    .layer::before,
+    .layer::after {
+      content: "";
+      position: absolute;
+      left: -4%;
+      width: 108%;
+      height: 18%;
+      pointer-events: none;
+      opacity: 1;
+      z-index: 1;
+    }
+
+    .layer::before {
+      top: -7%;
+      background: radial-gradient(120% 120% at 50% 100%, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.015) 28%, rgba(255,255,255,0) 62%);
+      transform: scaleY(1.1);
+    }
+
+    .layer::after {
+      bottom: -7%;
+      background: radial-gradient(120% 120% at 50% 0%, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.03) 32%, rgba(0,0,0,0) 64%);
+      transform: scaleY(1.15);
+    }
+
+    .glow {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.82;
+    }
+
+    .symbols {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 2.5rem 1rem 2.5rem 1rem;
+      pointer-events: none;
+      opacity: 0.44;
+    }
+
+    .symbol-row {
+      white-space: nowrap;
+      font-family: "SF Mono", "Menlo", "Consolas", monospace;
+      color: rgba(255,255,255,0.72);
+      line-height: 1;
+      margin: 0.62rem 0;
+      filter: blur(0.1px);
+      animation: drift var(--dur) ease-in-out infinite alternate;
+      transform: translate3d(0,0,0);
+      will-change: transform;
+    }
+
+    .water .symbol-row { letter-spacing: 0.18em; }
+    .soil .symbol-row { letter-spacing: 0.08em; }
+
+    @keyframes drift {
+      from { transform: translate3d(calc(var(--x1) * 1px), calc(var(--y1) * 1px), 0); }
+      to   { transform: translate3d(calc(var(--x2) * 1px), calc(var(--y2) * 1px), 0); }
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(1.4rem, 3vw, 2rem);
+      transition: opacity 420ms ease, transform 420ms ease, filter 420ms ease;
+      opacity: 0.18;
+      transform: translateY(24px) scale(0.985);
+      filter: blur(3px);
+      pointer-events: none;
+    }
+
+    .layer-wrap.active .overlay {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+
+    .intro-overlay {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1.1rem;
+      color: var(--abyssal-title);
+      padding-inline: clamp(2rem, 7vw, 5rem);
+    }
+
+    .intro-title,
+    .brand-title {
+      font-family: Futura, "Trebuchet MS", Arial, sans-serif;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+    }
+
+    .intro-title {
+      font-size: clamp(1.75rem, 6vw, 2.1rem);
+    }
+
+    .intro-story {
+      font-size: clamp(1rem, 2.8vw, 1.08rem);
+      line-height: 1.95;
+      max-width: 28rem;
+      letter-spacing: 0.02em;
+    }
+
+    .story-overlay {
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 0.8rem;
+      padding-inline: 1.5rem;
+      padding-bottom: 2.2rem;
+    }
+
+    .depth {
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.72);
+    }
+
+    .layer-title {
+      font-size: clamp(1.8rem, 5vw, 2.15rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: #fff;
+      max-width: 20rem;
+    }
+
+    .layer-story {
+      font-size: clamp(1rem, 3vw, 1.12rem);
+      line-height: 1.9;
+      color: rgba(255,255,255,0.94);
+      max-width: min(30rem, 86vw);
+    }
+
+    .brand-overlay {
+      justify-content: flex-end;
+      align-items: center;
+      text-align: center;
+      gap: 0.9rem;
+      padding-bottom: max(17svh, 8rem);
+    }
+
+    .brand-title {
+      font-size: 0.94rem;
+      color: var(--abyssal-title);
+      letter-spacing: 0.28em;
+    }
+
+    .brand-name {
+      font-family: Futura, "Trebuchet MS", Arial, sans-serif;
+      font-size: clamp(1.3rem, 4.7vw, 1.75rem);
+      letter-spacing: 0.18em;
+      color: rgba(255,255,255,0.9);
+    }
+
+    #meteor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    #meteor-shape {
+      position: absolute;
+      width: clamp(34px, 8.5vw, 48px);
+      aspect-ratio: 1 / 1.02;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,0.16)) drop-shadow(0 6px 14px rgba(0,0,0,0.26));
+      opacity: 0.94;
+      will-change: transform;
+    }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 0.6rem;
+      padding: 0.5rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: var(--shadow);
+    }
+
+    .controls button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.78rem 1rem;
+      background: rgba(0,0,0,0.18);
+      color: white;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+    }
+
+    .controls button:active { transform: scale(0.98); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(0,0,0,0.44);
+      backdrop-filter: blur(6px);
+      padding: 1rem;
+    }
+
+    .modal.open { display: flex; }
+
+    .sheet {
+      width: min(720px, 100%);
+      max-height: min(82vh, 820px);
+      overflow: auto;
+      border-radius: 26px;
+      background: rgba(250,250,252,0.96);
+      color: #111;
+      padding: 1.25rem;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.36);
+    }
+
+    .sheet-preview {
+      height: 120px;
+      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .sheet-preview-text {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      color: rgba(255,255,255,0.92);
+      font-family: "SF Mono", "Menlo", monospace;
+    }
+
+    .sheet-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .sheet-depth {
+      margin-top: 0.3rem;
+      margin-bottom: 0.8rem;
+      font-size: 0.86rem;
+      color: #5d6572;
+      font-family: "SF Mono", "Menlo", monospace;
+    }
+
+    .sheet-body {
+      font-size: 1.02rem;
+      line-height: 1.85;
+      color: #20242c;
+      margin-bottom: 1.25rem;
+    }
+
+    .sheet-label {
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      font-weight: 700;
+      color: #6a7380;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      font-family: "SF Mono", "Menlo", monospace;
+    }
+
+    .sheet-story {
+      font-size: 0.98rem;
+      line-height: 1.82;
+      color: #242a33;
+      margin-bottom: 1rem;
+      white-space: pre-line;
+    }
+
+    .sheet-close {
+      position: sticky;
+      top: 0;
+      float: right;
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.55rem 0.9rem;
+      background: rgba(17,24,39,0.08);
+      color: #111827;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .layer-wrap {
+        height: 160svh;
+        min-height: 860px;
+      }
+      .story-overlay {
+        padding-inline: 1.15rem;
+        padding-bottom: 1.9rem;
+      }
+      .controls {
+        gap: 0.45rem;
+      }
+      .controls button {
+        font-size: 0.74rem;
+        padding: 0.75rem 0.9rem;
+      }
+      .sheet {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="scroll">
+      <div class="stack" id="stack"></div>
+    </div>
+
+    <div id="meteor">
+      <svg id="meteor-shape" viewBox="0 0 100 102" aria-hidden="true">
+        <defs>
+          <linearGradient id="meteorGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.98)" />
+            <stop offset="55%" stop-color="#DDF7FF" />
+            <stop offset="100%" stop-color="#9ED8FF" />
+          </linearGradient>
+        </defs>
+        <polygon points="50,3 81,17 95,46 78,77 48,99 20,83 7,44" fill="url(#meteorGradient)" stroke="rgba(255,255,255,0.58)" stroke-width="1.6"></polygon>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button id="toSurface">To Surface</button>
+      <button id="openInfo">Layer Info</button>
+    </div>
+
+    <div class="modal" id="infoModal" aria-hidden="true">
+      <div class="sheet">
+        <button class="sheet-close" id="closeInfo">Done</button>
+        <div class="sheet-preview" id="sheetPreview">
+          <div class="sheet-preview-text" id="sheetPreviewText"></div>
+        </div>
+        <h2 class="sheet-title" id="sheetTitle"></h2>
+        <div class="sheet-depth" id="sheetDepth"></div>
+        <div class="sheet-body" id="sheetBody"></div>
+        <div id="sheetStoryWrap">
+          <div class="sheet-label">Story</div>
+          <div class="sheet-story" id="sheetStory"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const layers = [
+      {
+        id: 0,
+        title: "MELTING BLUE",
+        depthLabel: "",
+        shortDescription: "宇宙の遠い暗がりを旅してきた小さな隕石が、青い星へと落ちてくる。ここから、海と地球の奥へ向かう静かな物語が始まる。",
+        longDescription: "導入層。地球外起源の微小天体が大気圏を経て海洋へ到達するまでの始点を示し、この後に続く海洋・地圏内部への遷移全体を導入する画面。",
+        symbols: ["・"], topColor: "#C9F9FF", bottomColor: "#7CD7FF", glowColor: "#F1FFFF", symbolDensity: 4, type: "water", intro: true
+      },
+      {
+        id: 1,
+        title: "Surface",
+        depthLabel: "0 m",
+        shortDescription: "海に落ちた小さな石は、最初の境界を越える。そこにあったのは拒絶ではなく、やわらかく静かな受容だった。",
+        longDescription: "海面層。大気と海水が接する最上部で、波浪・反射光・気体交換の影響を強く受ける。外部から到達した物体が最初に海洋環境へ取り込まれる境界領域。",
+        symbols: ["・"], topColor: "#BFF4FF", bottomColor: "#5EB7FF", glowColor: "#E8FDFF", symbolDensity: 5, type: "water"
+      },
+      {
+        id: 2,
+        title: "Shimmer Belt",
+        depthLabel: "Near Surface",
+        shortDescription: "海に入ったばかりの石の上では、まだ光が揺れている。明るい世界の記憶が、わずかに残っている場所。",
+        longDescription: "海面直下層。入射した太陽光が波面で屈折・散乱し、明滅する光環境をつくる。表層混合の影響が大きく、上部世界の視覚的情報がまだ強く残る帯状領域。",
+        symbols: ["・"], topColor: "#8CE8FF", bottomColor: "#2FA9FF", glowColor: "#C3F7FF", symbolDensity: 6, type: "water"
+      },
+      {
+        id: 3,
+        title: "Sunlight Zone",
+        depthLabel: "0–200 m",
+        shortDescription: "光が残る層では、海はまだ世界に開かれている。石はゆるやかに沈みながら、青の中へ受け渡されていく。",
+        longDescription: "有光層。一般に海面から約200mまでを指し、光合成に必要な光が十分届く海洋上部。視認性が高く、海洋生態系の生産活動が集中する代表的な層。",
+        symbols: ["・"], topColor: "#42C8FF", bottomColor: "#0075D9", glowColor: "#7EE9FF", symbolDensity: 7, type: "water"
+      },
+      {
+        id: 4,
+        title: "Blue Drift",
+        depthLabel: "Fading Light",
+        shortDescription: "光が弱まり始めると、海は次第に静けさを増していく。石はその静けさの中へ、違和感を抱えたまま沈んでいく。",
+        longDescription: "減光移行層。有光層の下方で照度が急速に低下し、短波長の青色成分が相対的に残りやすい。浅海的な明るさから深海的な低照度環境へ移る過渡領域。",
+        symbols: ["・"], topColor: "#147CD8", bottomColor: "#1547B8", glowColor: "#51B8FF", symbolDensity: 8, type: "water"
+      },
+      {
+        id: 5,
+        title: "Twilight Zone",
+        depthLabel: "200–1,000 m",
+        shortDescription: "薄明の層では、海は説明をやめ、包みこむものへ変わっていく。石は見えることより、感じることに近づいていく。",
+        longDescription: "薄明層。概ね200〜1000mに広がり、太陽光は届くが光合成には不十分な低照度海域。視覚情報は大きく制限され、生物相も表層とは明確に異なる。",
+        symbols: ["・"], topColor: "#1D3AA9", bottomColor: "#21186D", glowColor: "#7A7DFF", symbolDensity: 9, type: "water"
+      },
+      {
+        id: 6,
+        title: "Velvet Deep",
+        depthLabel: "Dimming Water",
+        shortDescription: "深く潜るにつれて、海は静かになる。けれどその静けさは拒絶ではなく、石のかたちをそのまま抱くような沈黙だった。",
+        longDescription: "深海移行層。薄明層のさらに下で可視光がほぼ失われ、温度・水圧・生物活動の条件が急激に深海型へ移行する。周囲環境の均質化が進む静穏な水塊。",
+        symbols: ["・"], topColor: "#24156F", bottomColor: "#130C3F", glowColor: "#6E59FF", symbolDensity: 10, type: "water"
+      },
+      {
+        id: 7,
+        title: "Midnight Zone",
+        depthLabel: "1,000 m+",
+        shortDescription: "太陽の届かない領域では、石は完全な深さに囲まれる。暗さというより、果てのない深さそのものがそこにあった。",
+        longDescription: "無光層。概ね1000m以深で、自然光は届かない。高水圧・低温・恒常的暗黒が支配的で、深海環境の基準的条件がそろう代表的な領域。",
+        symbols: ["・"], topColor: "#090F29", bottomColor: "#040612", glowColor: "#2C2F82", symbolDensity: 11, type: "water"
+      },
+      {
+        id: 8,
+        title: "Abyssal Waters",
+        depthLabel: "Open Deep",
+        shortDescription: "深海の広がりのなかで、石は自分がただ沈んでいるのではないと知る。世界の深さの側へ、少しずつ迎え入れられていく。",
+        longDescription: "深海底上部水塊。広大な深海平原の上に広がる低温・高圧・低栄養の海水層で、地形変化は比較的緩やか。深海の“開けた空間”を代表する領域。",
+        symbols: ["・"], topColor: "#060A16", bottomColor: "#111827", glowColor: "#354066", symbolDensity: 12, type: "water"
+      },
+      {
+        id: 9,
+        title: "Hadal Trench",
+        depthLabel: "Deepest Ocean",
+        shortDescription: "底だと思っていた場所のさらに下へ、海は口を開けていた。石は、知らなかった暗がりへと身を預けていく。",
+        longDescription: "超深海海溝層。海洋プレートの沈み込みに伴って形成される細長い凹地で、海洋中でも最深クラスの環境。急峻な地形と極端な高水圧が特徴。",
+        symbols: ["・"], topColor: "#120A1D", bottomColor: "#060307", glowColor: "#522E6E", symbolDensity: 13, type: "water"
+      },
+      {
+        id: 10,
+        title: "Seafloor",
+        depthLabel: "Ocean Floor",
+        shortDescription: "海底への到達は終着ではなかった。地球の内側へ向かう、別の旅の入口がそこで静かに開いていた。",
+        longDescription: "海底層。海水と地殻物質が直接接する境界面で、堆積物・岩盤・割れ目などが分布する。海洋環境から地圏内部への移行が始まる接触面。",
+        symbols: ["✗"], topColor: "#1A1F25", bottomColor: "#2C2523", glowColor: "#50454D", symbolDensity: 7, type: "soil"
+      },
+      {
+        id: 11,
+        title: "Sediment Layer",
+        depthLabel: "Below Seafloor",
+        shortDescription: "土に埋もれていく時間の中で、石は失われるのではなく、まわりのものと混ざり合う感覚を知り始める。",
+        longDescription: "海底下堆積層。粒径の細かな砕屑物や生物起源物質が時間をかけて堆積した層で、空隙を含み、比較的やわらかな物性を示す。",
+        symbols: ["✗"], topColor: "#4D3E3F", bottomColor: "#7E5D61", glowColor: "#B28884", symbolDensity: 9, type: "soil"
+      },
+      {
+        id: 12,
+        title: "Oceanic Crust",
+        depthLabel: "Crust",
+        shortDescription: "岩の裂け目は狭く、暗く、重い。けれどそこでも石は押し返されず、ただ静かに抱えこまれていく。",
+        longDescription: "海洋地殻層。主として玄武岩質岩石から構成される海洋プレート上部で、冷却したマグマ起源の岩盤と断裂帯が発達する。",
+        symbols: ["✗"], topColor: "#37272D", bottomColor: "#191316", glowColor: "#6A3A48", symbolDensity: 11, type: "soil"
+      },
+      {
+        id: 13,
+        title: "Upper Mantle",
+        depthLabel: "Upper Mantle",
+        shortDescription: "地球の深部では、熱と圧力が石のかたちをゆっくり変えていく。これまで自分を保っていた輪郭が、静かに揺れ始める。",
+        longDescription: "上部マントル。地殻直下に広がる高温高圧の岩石圏〜アセノスフェア領域で、長い時間スケールでは固体のまま流動的ふるまいを示す。",
+        symbols: ["✗"], topColor: "#491718", bottomColor: "#8C2C2A", glowColor: "#D25B5F", symbolDensity: 13, type: "soil"
+      },
+      {
+        id: 14,
+        title: "Lower Mantle",
+        depthLabel: "Deeper Interior",
+        shortDescription: "深くなるにつれて、石の境界はあいまいになる。失うようでいて、それはもっと大きなものに近づく変化でもあった。",
+        longDescription: "下部マントル。上部マントルよりさらに高圧・高密度の内部領域で、鉱物相や物性が変化しつつも、地球内部の大規模対流に関与する。",
+        symbols: ["✗"], topColor: "#541112", bottomColor: "#2A0708", glowColor: "#A02937", symbolDensity: 15, type: "soil"
+      },
+      {
+        id: 15,
+        title: "CENTER OF THE EARTH",
+        depthLabel: "Final Layer",
+        shortDescription: "中心へ近づいた石は、もはや外から来た異物ではない。違う場所を通り、違う環境に触れ、変わりながら、地球そのものへとつながっていく。",
+        longDescription: "地球中心近傍を象徴する最深部層。極端な温度・圧力条件のもとで、個別物質としての輪郭よりも、惑星内部の一体的な物質循環を示す終着点として表現される。",
+        symbols: ["✗"], topColor: "#1A0406", bottomColor: "#4A0509", glowColor: "#FF6A5E", symbolDensity: 17, type: "soil"
+      },
+      {
+        id: 16,
+        title: "WONDERVOGEL",
+        depthLabel: "",
+        shortDescription: "A final quiet brand layer after the center of the Earth.",
+        longDescription: "終幕層。地球内部への連続的な遷移を終えた後に現れるブランドレイヤーで、物語全体の余韻を保持する静的な黒の画面として配置されている。",
+        symbols: [], topColor: "#000000", bottomColor: "#000000", glowColor: "#2A2A2A", symbolDensity: 0, type: "brand", brand: true
+      }
+    ];
+
+    const stack = document.getElementById('stack');
+    const scrollEl = document.getElementById('scroll');
+    const infoModal = document.getElementById('infoModal');
+    const sheetPreview = document.getElementById('sheetPreview');
+    const sheetPreviewText = document.getElementById('sheetPreviewText');
+    const sheetTitle = document.getElementById('sheetTitle');
+    const sheetDepth = document.getElementById('sheetDepth');
+    const sheetBody = document.getElementById('sheetBody');
+    const sheetStory = document.getElementById('sheetStory');
+    const sheetStoryWrap = document.getElementById('sheetStoryWrap');
+    const meteor = document.getElementById('meteor-shape');
+    const toSurface = document.getElementById('toSurface');
+    const openInfo = document.getElementById('openInfo');
+    const closeInfo = document.getElementById('closeInfo');
+    let activeIndex = 0;
+    let introProgress = 0;
+    let introAnimStart = null;
+
+    function makePattern(symbols, count, separator) {
+      const out = [];
+      for (let i = 0; i < count; i++) out.push(symbols[i % symbols.length]);
+      return out.join(separator);
+    }
+
+    function makeRows(layer) {
+      if (!layer.symbols.length) return '';
+      const rows = [];
+      const separator = layer.symbols[0] === '・' ? '   ' : '  ';
+      const fontSize = layer.type === 'water' ? 'clamp(18px, 4.5vw, 27px)' : 'clamp(18px, 4.2vw, 26px)';
+      for (let row = 0; row < 14; row++) {
+        const count = layer.symbolDensity + (row % 5);
+        const text = makePattern(layer.symbols, count, separator);
+        const left = [1,13,7,20,5,26,12,17,3,22,9,18,4,24][row] + (row % 2 ? 0 : 1.3);
+        const dur = (5.8 + row * 0.42 + layer.id * 0.17).toFixed(2) + 's';
+        const x1 = (Math.sin(row * 0.8 + layer.id * 0.3) * 7).toFixed(2);
+        const x2 = (Math.cos(row * 0.7 + layer.id * 0.2) * 12).toFixed(2);
+        const y1 = (Math.cos(row + layer.id) * 2.2).toFixed(2);
+        const y2 = (Math.sin(row * 0.65 + layer.id) * 3.4).toFixed(2);
+        rows.push(`<div class="symbol-row" style="margin-left:${left}%;font-size:${fontSize};--dur:${dur};--x1:${x1};--x2:${x2};--y1:${y1};--y2:${y2};">${text}</div>`);
+      }
+      return rows.join('');
+    }
+
+    function renderLayers() {
+      stack.innerHTML = layers.map(layer => {
+        const gradient = `linear-gradient(135deg, ${layer.topColor} 0%, ${layer.bottomColor} 100%)`;
+        const glow = `radial-gradient(circle at 50% 24%, ${hexToRgba(layer.glowColor, 0.42)} 0%, ${hexToRgba(layer.glowColor, 0.12)} 28%, rgba(0,0,0,0) 62%)`;
+        const symbols = makeRows(layer);
+
+        let overlay = '';
+        if (layer.intro) {
+          overlay = `
+            <div class="overlay intro-overlay">
+              <div class="intro-title">${layer.title}</div>
+              <div class="intro-story">${layer.shortDescription}</div>
+            </div>`;
+        } else if (layer.brand) {
+          overlay = `
+            <div class="overlay brand-overlay">
+              <div class="brand-title">MELTING BLUE</div>
+              <div class="brand-name">WONDERVOGEL</div>
+            </div>`;
+        } else {
+          overlay = `
+            <div class="overlay story-overlay">
+              <div class="depth">${layer.depthLabel}</div>
+              <div class="layer-title">${layer.title}</div>
+              <div class="layer-story">${layer.shortDescription}</div>
+            </div>`;
+        }
+
+        return `
+          <section class="layer-wrap ${layer.type}" data-id="${layer.id}">
+            <div class="layer" style="background:${gradient}">
+              <div class="glow" style="background:${glow}"></div>
+              <div class="symbols ${layer.type}">${symbols}</div>
+              ${overlay}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    function hexToRgba(hex, alpha) {
+      const v = hex.replace('#', '');
+      const r = parseInt(v.substring(0,2), 16);
+      const g = parseInt(v.substring(2,4), 16);
+      const b = parseInt(v.substring(4,6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function easeOut(v) {
+      return 1 - Math.pow(1 - v, 2.1);
+    }
+
+    function updateActiveLayer() {
+      const wraps = [...document.querySelectorAll('.layer-wrap')];
+      const viewportCenter = window.innerHeight * 0.5;
+      let nearestIndex = 0;
+      let nearestDist = Infinity;
+
+      wraps.forEach((wrap, index) => {
+        const rect = wrap.getBoundingClientRect();
+        const mid = rect.top + rect.height * 0.5;
+        const dist = Math.abs(mid - viewportCenter);
+        if (dist < nearestDist) {
+          nearestDist = dist;
+          nearestIndex = index;
+        }
+      });
+
+      activeIndex = nearestIndex;
+      wraps.forEach((wrap, index) => wrap.classList.toggle('active', index === activeIndex));
+      document.body.style.background = layers[activeIndex].bottomColor;
+    }
+
+    function updateMeteor(time) {
+      if (introAnimStart == null) introAnimStart = time;
+      const introElapsed = Math.min((time - introAnimStart) / 2600, 1);
+      introProgress = 0.32 * easeOut(introElapsed);
+
+      const maxScroll = Math.max(scrollEl.scrollHeight - scrollEl.clientHeight, 1);
+      const scrollProgress = scrollEl.scrollTop / maxScroll;
+      const progress = Math.max(introProgress, scrollProgress);
+      const eased = easeOut(Math.min(Math.max(progress, 0), 1));
+      const settling = Math.max(0, 1 - eased);
+      const size = meteor.getBoundingClientRect().width || 40;
+      const x = window.innerWidth * 0.5 + Math.sin(time * 0.00072) * (16 * settling) + Math.cos(time * 0.00031) * (6 * settling);
+      const y = lerp(-size * 0.8, window.innerHeight - Math.max(size * 1.05, 20), eased) + Math.sin(time * 0.00107) * (11 * settling) + Math.cos(time * 0.00083) * (5 * settling);
+      const rotation = (time * 0.014) * settling;
+      meteor.style.transform = `translate(${x - size/2}px, ${y - size/2}px) rotate(${rotation}deg)`;
+      requestAnimationFrame(updateMeteor);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function updateInfo() {
+      const layer = layers[activeIndex];
+      sheetPreview.style.background = `linear-gradient(135deg, ${layer.topColor} 0%, ${layer.bottomColor} 100%)`;
+      sheetPreviewText.textContent = layer.brand ? 'WONDERVOGEL' : (layer.symbols.length ? layer.symbols.join('  ') : '');
+      sheetPreviewText.style.fontFamily = layer.brand ? 'Futura, Trebuchet MS, Arial, sans-serif' : 'SF Mono, Menlo, monospace';
+      sheetTitle.textContent = layer.title;
+      sheetDepth.textContent = layer.depthLabel || '';
+      sheetBody.textContent = layer.longDescription;
+      sheetStory.textContent = layer.shortDescription || '';
+      sheetStoryWrap.style.display = layer.shortDescription ? 'block' : 'none';
+    }
+
+    renderLayers();
+    updateActiveLayer();
+    updateInfo();
+    requestAnimationFrame(updateMeteor);
+
+    scrollEl.addEventListener('scroll', () => {
+      updateActiveLayer();
+      if (infoModal.classList.contains('open')) updateInfo();
+    }, { passive: true });
+
+    window.addEventListener('resize', updateActiveLayer);
+
+    toSurface.addEventListener('click', () => {
+      const second = document.querySelector('.layer-wrap[data-id="1"]');
+      if (second) second.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    openInfo.addEventListener('click', () => {
+      updateInfo();
+      infoModal.classList.add('open');
+      infoModal.setAttribute('aria-hidden', 'false');
+    });
+
+    closeInfo.addEventListener('click', () => {
+      infoModal.classList.remove('open');
+      infoModal.setAttribute('aria-hidden', 'true');
+    });
+
+    infoModal.addEventListener('click', (e) => {
+      if (e.target === infoModal) {
+        infoModal.classList.remove('open');
+        infoModal.setAttribute('aria-hidden', 'true');
+      }
+    });
+  </script>
+</body>
+</html>
